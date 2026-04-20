@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Blocked Attempts • PNP Assets{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Blocked Access Attempts</h1>
+  <div>
+    <a href="{% url 'security-dashboard' %}" class="btn btn-outline-light me-2">
+      Back to Security
+    </a>
+    <form method="post" action="{% url 'clear-blocked-attempts' %}" class="d-inline" onsubmit="return confirm('Are you sure you want to clear attempts older than 30 days?')">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-warning">Clear Old (30+ days)</button>
+    </form>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-3">
+        <input type="text" name="ip" class="form-control" placeholder="Filter by IP..." value="{{ ip_filter }}">
+      </div>
+      <div class="col-md-3">
+        <input type="text" name="domain" class="form-control" placeholder="Filter by domain..." value="{{ domain_filter }}">
+      </div>
+      <div class="col-md-3">
+        <select name="method" class="form-control">
+          <option value="">All Methods</option>
+          <option value="GET" {% if method_filter == 'GET' %}selected{% endif %}>GET</option>
+          <option value="POST" {% if method_filter == 'POST' %}selected{% endif %}>POST</option>
+          <option value="PUT" {% if method_filter == 'PUT' %}selected{% endif %}>PUT</option>
+          <option value="DELETE" {% if method_filter == 'DELETE' %}selected{% endif %}>DELETE</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-gold w-100">Apply Filters</button>
+      </div>
+    </form>
+    {% if ip_filter or domain_filter or method_filter %}
+      <div class="mt-2">
+        <a href="?" class="btn btn-sm btn-outline-light">Clear All Filters</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Results -->
+{% if page_obj %}
+  <div class="card bg-dark border-secondary">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-dark table-hover">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>IP Address</th>
+              <th>Domain</th>
+              <th>Path</th>
+              <th>Method</th>
+              <th>Type</th>
+              <th>User Agent</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for attempt in page_obj %}
+            <tr>
+              <td>{{ attempt.timestamp|date:"Y-m-d H:i:s" }}</td>
+              <td class="text-danger fw-bold">{{ attempt.ip_address }}</td>
+              <td>{{ attempt.domain|default:"-" }}</td>
+              <td>
+                <code class="text-light">{{ attempt.path }}</code>
+              </td>
+              <td><span class="badge bg-secondary">{{ attempt.method }}</span></td>
+              <td>
+                {% if attempt.blocked_by_ip %}
+                  <span class="badge bg-danger">IP</span>
+                {% else %}
+                  <span class="badge bg-warning">Domain</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="text-truncate" style="max-width: 200px;" title="{{ attempt.user_agent }}">
+                  {{ attempt.user_agent|default:"-"|truncatechars:30 }}
+                </div>
+              </td>
+              <td>
+                {% if attempt.referer %}
+                  <a href="{{ attempt.referer }}" target="_blank" class="btn btn-sm btn-outline-light" title="View Referer">
+                    <i class="fas fa-external-link-alt"></i>
+                  </a>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+      <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link bg-dark text-light" href="?page={{ page_obj.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode|cut:'page=' }}{% endif %}">Previous</a>
+          </li>
+        {% endif %}
+        
+        {% for num in page_obj.paginator.page_range %}
+          {% if page_obj.number == num %}
+            <li class="page-item active">
+              <span class="page-link bg-gold text-dark">{{ num }}</span>
+            </li>
+          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+              <a class="page-link bg-dark text-light" href="?page={{ num }}{% if request.GET.urlencode %}&{{ request.GET.urlencode|cut:'page=' }}{% endif %}">{{ num }}</a>
+            </li>
+          {% endif %}
+        {% endfor %}
+        
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link bg-dark text-light" href="?page={{ page_obj.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode|cut:'page=' }}{% endif %}">Next</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="card bg-dark border-secondary">
+    <div class="card-body text-center py-5">
+      <i class="fas fa-ban fa-3x text-muted mb-3"></i>
+      <h5 class="text-light">No Blocked Attempts Found</h5>
+      <p class="text-muted">
+        {% if ip_filter or domain_filter or method_filter %}
+          No blocked attempts match your filter criteria.
+        {% else %}
+          No blocked attempts have been recorded yet.
+        {% endif %}
+      </p>
+      <a href="{% url 'security-dashboard' %}" class="btn btn-gold">Return to Security Dashboard</a>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Statistics -->
+<div class="row g-3 mt-4">
+  <div class="col-md-3">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body text-center">
+        <h6 class="text-muted">Total Attempts</h6>
+        <h3 class="text-danger">{{ page_obj.paginator.count }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body text-center">
+        <h6 class="text-muted">IP Blocks</h6>
+        <h3 class="text-danger">
+          {{ ip_blocks }}
+        </h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body text-center">
+        <h6 class="text-muted">Domain Blocks</h6>
+        <h3 class="text-warning">
+          {{ domain_blocks }}
+        </h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body text-center">
+        <h6 class="text-muted">Last 24 Hours</h6>
+        <h3 class="text-warning">
+          {{ recent_count }}
+        </h3>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Information -->
+<div class="card bg-dark border-secondary mt-4">
+  <div class="card-header bg-secondary bg-opacity-25">
+    <h5 class="mb-0 text-light">About Blocked Attempts</h5>
+  </div>
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-6">
+        <h6 class="text-gold">What Gets Logged</h6>
+        <p class="text-muted small mb-3">
+          Every blocked request is logged with comprehensive details for security monitoring and analysis.
+        </p>
+        <ul class="text-muted small">
+          <li>IP address and domain information</li>
+          <li>Requested path and HTTP method</li>
+          <li>User agent string</li>
+          <li>Timestamp of the attempt</li>
+          <li>Referer information (if available)</li>
+        </ul>
+      </div>
+      <div class="col-md-6">
+        <h6 class="text-gold">Security Monitoring</h6>
+        <p class="text-muted small mb-3">
+          Use this log to identify patterns of malicious activity and adjust your blocking strategy accordingly.
+        </p>
+        <ul class="text-muted small">
+          <li>Identify repeat offenders</li>
+          <li>Monitor attack patterns</li>
+          <li>Track blocked request volume</li>
+          <li>Analyze user agent signatures</li>
+          <li>Review targeted endpoints</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

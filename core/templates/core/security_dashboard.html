@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Security Dashboard • PNP Assets{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Security Dashboard</h1>
+  <div>
+    <a href="{% url 'admin-dashboard' %}" class="btn btn-outline-light me-2">
+      Back to Admin Dashboard
+    </a>
+  </div>
+</div>
+
+<!-- Security Statistics -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card bg-dark border-secondary h-100">
+      <div class="card-body">
+        <p class="text-muted text-uppercase small mb-1">Blocked IPs</p>
+        <h2 class="fw-bold text-danger mb-0">{{ total_blocked_ips }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card bg-dark border-secondary h-100">
+      <div class="card-body">
+        <p class="text-muted text-uppercase small mb-1">Blocked Domains</p>
+        <h2 class="fw-bold text-danger mb-0">{{ total_blocked_domains }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card bg-dark border-secondary h-100">
+      <div class="card-body">
+        <p class="text-muted text-uppercase small mb-1">Blocked (24h)</p>
+        <h2 class="fw-bold text-warning mb-0">{{ recent_attempts }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card bg-dark border-secondary h-100">
+      <div class="card-body">
+        <p class="text-muted text-uppercase small mb-1">System Status</p>
+        <h5 class="fw-bold text-success mb-0">Protected</h5>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Management Actions -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body">
+        <h5 class="card-title text-light">IP Management</h5>
+        <p class="text-muted">Manage blocked IP addresses</p>
+        <div class="d-flex gap-2">
+          <a href="{% url 'blocked-ip-list' %}" class="btn btn-gold">View Blocked IPs</a>
+          <a href="{% url 'blocked-ip-create' %}" class="btn btn-outline-light">Block New IP</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body">
+        <h5 class="card-title text-light">Domain Management</h5>
+        <p class="text-muted">Manage blocked domains</p>
+        <div class="d-flex gap-2">
+          <a href="{% url 'blocked-domain-list' %}" class="btn btn-gold">View Blocked Domains</a>
+          <a href="{% url 'blocked-domain-create' %}" class="btn btn-outline-light">Block New Domain</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Blocked Attempts -->
+<div class="card bg-dark border-secondary">
+  <div class="card-header bg-secondary bg-opacity-25 d-flex justify-content-between align-items-center">
+    <h5 class="mb-0 text-light">Recent Blocked Attempts</h5>
+    <a href="{% url 'blocked-attempts-list' %}" class="btn btn-sm btn-outline-light">View All</a>
+  </div>
+  <div class="card-body">
+    {% if recent_blocked_attempts %}
+      <div class="table-responsive">
+        <table class="table table-dark table-hover">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>IP Address</th>
+              <th>Domain</th>
+              <th>Path</th>
+              <th>Method</th>
+              <th>Type</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for attempt in recent_blocked_attempts %}
+            <tr>
+              <td>{{ attempt.timestamp|date:"Y-m-d H:i:s" }}</td>
+              <td class="text-danger">{{ attempt.ip_address }}</td>
+              <td>{{ attempt.domain|default:"-" }}</td>
+              <td>{{ attempt.path }}</td>
+              <td><span class="badge bg-secondary">{{ attempt.method }}</span></td>
+              <td>
+                {% if attempt.blocked_by_ip %}
+                  <span class="badge bg-danger">IP Blocked</span>
+                {% else %}
+                  <span class="badge bg-warning">Domain Blocked</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="text-center text-muted py-4">
+        <i class="fas fa-shield-alt fa-3x mb-3"></i>
+        <p>No blocked attempts in the last 24 hours.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Security Tips -->
+<div class="row g-3 mt-4">
+  <div class="col-12">
+    <div class="card bg-dark border-secondary">
+      <div class="card-header bg-secondary bg-opacity-25">
+        <h5 class="mb-0 text-light">Security Information</h5>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-4">
+            <h6 class="text-gold">How IP Blocking Works</h6>
+            <p class="text-muted small">When an IP address is blocked, all requests from that IP receive a 403 Forbidden response and are logged for monitoring.</p>
+          </div>
+          <div class="col-md-4">
+            <h6 class="text-gold">Domain Blocking</h6>
+            <p class="text-muted small">Domain blocking prevents access from specific domains by checking the Host header and Referer header.</p>
+          </div>
+          <div class="col-md-4">
+            <h6 class="text-gold">Admin Exemption</h6>
+            <p class="text-muted small">Admin users are exempt from IP/domain blocking to ensure they can always access the system.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

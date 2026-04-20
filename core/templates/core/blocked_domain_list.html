@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Blocked Domains • PNP Assets{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Blocked Domains</h1>
+  <div>
+    <a href="{% url 'security-dashboard' %}" class="btn btn-outline-light me-2">
+      Back to Security
+    </a>
+    <a href="{% url 'blocked-domain-create' %}" class="btn btn-gold">
+      Block New Domain
+    </a>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-8">
+        <input type="text" name="q" class="form-control" placeholder="Search by domain or reason..." value="{{ query }}">
+      </div>
+      <div class="col-md-4">
+        <button type="submit" class="btn btn-gold w-100">Search</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Results -->
+{% if page_obj %}
+  <div class="card bg-dark border-secondary">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-dark table-hover">
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Created By</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for blocked_domain in page_obj %}
+            <tr>
+              <td class="text-danger fw-bold">{{ blocked_domain.domain }}</td>
+              <td>{{ blocked_domain.reason|default:"No reason provided" }}</td>
+              <td>
+                {% if blocked_domain.is_active %}
+                  <span class="badge bg-danger">Active</span>
+                {% else %}
+                  <span class="badge bg-secondary">Inactive</span>
+                {% endif %}
+              </td>
+              <td>{{ blocked_domain.created_at|date:"Y-m-d H:i" }}</td>
+              <td>{{ blocked_domain.created_by.username|default:"System" }}</td>
+              <td>
+                <div class="btn-group btn-group-sm" role="group">
+                  <a href="{% url 'blocked-domain-edit' blocked_domain.pk %}" class="btn btn-outline-light btn-sm">
+                    <i class="fas fa-edit"></i>
+                  </a>
+                  <form method="post" action="{% url 'blocked-domain-delete' blocked_domain.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Are you sure you want to remove this domain from the block list?')">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+      <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link bg-dark text-light" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}">Previous</a>
+          </li>
+        {% endif %}
+        
+        {% for num in page_obj.paginator.page_range %}
+          {% if page_obj.number == num %}
+            <li class="page-item active">
+              <span class="page-link bg-gold text-dark">{{ num }}</span>
+            </li>
+          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+              <a class="page-link bg-dark text-light" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}">{{ num }}</a>
+            </li>
+          {% endif %}
+        {% endfor %}
+        
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link bg-dark text-light" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}">Next</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="card bg-dark border-secondary">
+    <div class="card-body text-center py-5">
+      <i class="fas fa-globe fa-3x text-muted mb-3"></i>
+      <h5 class="text-light">No Blocked Domains Found</h5>
+      <p class="text-muted">
+        {% if query %}
+          No blocked domains match your search criteria.
+        {% else %}
+          No domains are currently blocked.
+        {% endif %}
+      </p>
+      <a href="{% url 'blocked-domain-create' %}" class="btn btn-gold">Block Your First Domain</a>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Statistics -->
+<div class="row g-3 mt-4">
+  <div class="col-md-4">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body text-center">
+        <h6 class="text-muted">Total Blocked</h6>
+        <h3 class="text-danger">{{ page_obj.paginator.count }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body text-center">
+        <h6 class="text-muted">Active Blocks</h6>
+        <h3 class="text-danger">
+          {{ active_count }}
+        </h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body text-center">
+        <h6 class="text-muted">Added This Week</h6>
+        <h3 class="text-warning">
+          {{ week_count }}
+        </h3>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Domain Blocking Information -->
+<div class="card bg-dark border-secondary mt-4">
+  <div class="card-header bg-secondary bg-opacity-25">
+    <h5 class="mb-0 text-light">How Domain Blocking Works</h5>
+  </div>
+  <div class="card-body">
+    <div class="alert alert-info border-info bg-dark text-light">
+      <h6 class="alert-heading"><i class="fas fa-info-circle"></i> Important Notice</h6>
+      <p class="mb-2">
+        <strong>This system blocks domains at the DNS level using your computer's hosts file.</strong> 
+        When you block a domain like "example.com", it gets added to your system's hosts file and redirects to localhost (127.0.0.1).
+      </p>
+      <hr class="border-info">
+      <p class="mb-0">
+        <strong>Requirements:</strong> Administrator privileges are required to modify the hosts file. 
+        If blocking fails, run your browser or command prompt as administrator and try again.
+      </p>
+    </div>
+    
+    <div class="row">
+      <div class="col-md-6">
+        <h6 class="text-gold">Host File Method</h6>
+        <p class="text-muted small">
+          The system adds entries to your hosts file (C:\Windows\System32\drivers\etc\hosts on Windows) 
+          to redirect blocked domains to 127.0.0.1, making them inaccessible.
+        </p>
+        
+        <h6 class="text-gold">DNS Cache</h6>
+        <p class="text-muted small">
+          After blocking a domain, the system automatically flushes your DNS cache to ensure the changes take effect immediately.
+        </p>
+      </div>
+      <div class="col-md-6">
+        <h6 class="text-gold">Subdomain Handling</h6>
+        <p class="text-muted small">
+          When you block a domain like "example.com", it will also block "www.example.com" and other subdomains automatically.
+        </p>
+        
+        <h6 class="text-gold">Troubleshooting</h6>
+        <p class="text-muted small">
+          If a blocked website still loads, try: 1) Clear browser cache, 2) Restart browser, 3) Run as administrator, 4) Check hosts file manually.
+        </p>
+      </div>
+    </div>
+    
+    <div class="mt-3">
+      <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#syncModal">
+        <i class="fas fa-sync"></i> Sync All Domains
+      </button>
+      <small class="text-muted ms-2">Sync all database domains with hosts file</small>
+    </div>
+  </div>
+</div>
+
+<!-- Sync Modal -->
+<div class="modal fade" id="syncModal" tabindex="-1" aria-labelledby="syncModalLabel" aria-hidden="true">
+  <div class="modal-dialog bg-dark">
+    <div class="modal-content bg-dark text-light border-secondary">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title" id="syncModalLabel">Sync Blocked Domains</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>This will synchronize all active blocked domains in the database with your system's hosts file.</p>
+        <div class="alert alert-warning border-warning bg-dark text-light">
+          <i class="fas fa-exclamation-triangle"></i> 
+          <strong>Note:</strong> This requires administrator privileges to modify the hosts file.
+        </div>
+        <p>Do you want to continue?</p>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="post" action="{% url 'sync-domains' %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-info">
+            <i class="fas fa-sync"></i> Sync Now
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if mode == 'create' %}Block New Domain{% else %}Edit Blocked Domain{% endif %} • PNP Assets
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">
+    {% if mode == 'create' %}Block New Domain{% else %}Edit Blocked Domain{% endif %}
+  </h1>
+  <div>
+    <a href="{% url 'security-dashboard' %}" class="btn btn-outline-light me-2">
+      Back to Security
+    </a>
+    <a href="{% url 'blocked-domain-list' %}" class="btn btn-outline-light">
+      View All Blocked Domains
+    </a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-8">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          
+          <div class="mb-3">
+            <label for="{{ form.domain.id_for_label }}" class="form-label text-light">
+              Domain Name <span class="text-danger">*</span>
+            </label>
+            {{ form.domain }}
+            {% if form.domain.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.domain.errors }}
+              </div>
+            {% endif %}
+            <div class="form-text text-muted">
+              Enter the domain name (e.g., example.com, malicious-site.net). Protocol and paths will be automatically removed.
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.reason.id_for_label }}" class="form-label text-light">
+              Reason for Blocking
+            </label>
+            {{ form.reason }}
+            {% if form.reason.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.reason.errors }}
+              </div>
+            {% endif %}
+            <div class="form-text text-muted">
+              Optional: Explain why this domain is being blocked (e.g., "Malicious site", "Spam domain").
+            </div>
+          </div>
+
+          {% if mode == 'edit' %}
+            <div class="mb-3">
+              <div class="form-check">
+                {{ form.is_active }}
+                <label class="form-check-label text-light" for="{{ form.is_active.id_for_label }}">
+                  Block is currently active
+                </label>
+              </div>
+              <div class="form-text text-muted">
+                Uncheck this to temporarily disable the block without removing it.
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-gold">
+              {% if mode == 'create' %}Block Domain{% else %}Update Block{% endif %}
+            </button>
+            <a href="{% url 'blocked-domain-list' %}" class="btn btn-outline-light">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <!-- Information Card -->
+    <div class="card bg-dark border-secondary mb-4">
+      <div class="card-header bg-secondary bg-opacity-25">
+        <h5 class="mb-0 text-light">Information</h5>
+      </div>
+      <div class="card-body">
+        <h6 class="text-gold">How Domain Blocking Works</h6>
+        <p class="text-muted small">
+          When you block a domain, requests coming from that domain (via Host or Referer headers) will receive a 403 Forbidden response.
+        </p>
+        
+        <h6 class="text-gold mt-3">What Gets Blocked</h6>
+        <p class="text-muted small">
+          The system checks both the Host header and Referer header. This blocks direct access and referrals from blocked domains.
+        </p>
+        
+        <h6 class="text-gold mt-3">Subdomain Coverage</h6>
+        <p class="text-muted small">
+          Blocking "example.com" will also block "www.example.com", "mail.example.com", and other subdomains.
+        </p>
+        
+        <h6 class="text-gold mt-3">Protocol Handling</h6>
+        <p class="text-muted small">
+          You can enter domains with or without http:// or https:// prefixes. The system automatically normalizes them.
+        </p>
+      </div>
+    </div>
+
+    <!-- Examples -->
+    <div class="card bg-dark border-secondary mb-4">
+      <div class="card-header bg-secondary bg-opacity-25">
+        <h5 class="mb-0 text-light">Examples</h5>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <strong class="text-light">Valid entries:</strong>
+          <ul class="text-muted small mt-2">
+            <li>example.com</li>
+            <li>https://malicious-site.net</li>
+            <li>http://spam-domain.org/path</li>
+            <li>www.blocked-site.com</li>
+          </ul>
+        </div>
+        
+        <div>
+          <strong class="text-light">What happens:</strong>
+          <ul class="text-muted small mt-2">
+            <li>All entries are normalized to clean domain names</li>
+            <li>Subdomains are automatically covered</li>
+            <li>Requests from blocked domains are logged</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    {% if mode == 'edit' %}
+    <div class="card bg-dark border-secondary">
+      <div class="card-header bg-secondary bg-opacity-25">
+        <h5 class="mb-0 text-light">Block Details</h5>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-2">
+          <strong>Domain:</strong> {{ blocked_domain.domain }}
+        </p>
+        <p class="text-muted small mb-2">
+          <strong>Created:</strong> {{ blocked_domain.created_at|date:"Y-m-d H:i:s" }}
+        </p>
+        <p class="text-muted small mb-2">
+          <strong>Created By:</strong> {{ blocked_domain.created_by.username|default:"System" }}
+        </p>
+        <p class="text-muted small mb-0">
+          <strong>Status:</strong> 
+          {% if blocked_domain.is_active %}
+            <span class="badge bg-danger">Active</span>
+          {% else %}
+            <span class="badge bg-secondary">Inactive</span>
+          {% endif %}
+        </p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Security Warning -->
+<div class="alert alert-warning mt-4" role="alert">
+  <div class="d-flex align-items-center">
+    <i class="fas fa-exclamation-triangle me-2"></i>
+    <div>
+      <strong>Security Notice:</strong> Only block domains that you trust are malicious or unwanted. 
+      Accidentally blocking legitimate domains may prevent users from accessing the system through certain links or referrals.
+    </div>
+  </div>
+</div>
+
+<!-- Technical Details -->
+<div class="card bg-dark border-secondary mt-4">
+  <div class="card-header bg-secondary bg-opacity-25">
+    <h5 class="mb-0 text-light">Technical Details</h5>
+  </div>
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-6">
+        <h6 class="text-gold">Host Header Blocking</h6>
+        <p class="text-muted small">
+          The HTTP Host header indicates the target domain of the request. Blocking this prevents direct access to your system from the blocked domain.
+        </p>
+      </div>
+      <div class="col-md-6">
+        <h6 class="text-gold">Referer Header Blocking</h6>
+        <p class="text-muted small">
+          The HTTP Referer header indicates where the user came from. Blocking this prevents users from accessing your system via links from blocked domains.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

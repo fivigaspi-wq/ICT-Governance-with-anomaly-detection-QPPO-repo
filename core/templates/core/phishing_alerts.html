@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Phishing Alerts • PNP Assets{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-0">Phishing Detection Alerts</h1>
+    <p class="text-muted small mb-0">Review and manage security alerts from automated phishing detection.</p>
+  </div>
+  <div>
+    <a href="{% url 'admin-dashboard' %}" class="btn btn-outline-light">
+      <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label text-light small">Alert Level</label>
+        <select name="level" class="form-select bg-dark border-secondary text-light">
+          <option value="">All Levels</option>
+          <option value="high" {% if level == "high" %}selected{% endif %}>High Risk</option>
+          <option value="medium" {% if level == "medium" %}selected{% endif %}>Medium Risk</option>
+          <option value="low" {% if level == "low" %}selected{% endif %}>Low Risk</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label text-light small">Status</label>
+        <select name="reviewed" class="form-select bg-dark border-secondary text-light">
+          <option value="">All Status</option>
+          <option value="unreviewed" {% if reviewed == "unreviewed" %}selected{% endif %}>Unreviewed</option>
+          <option value="reviewed" {% if reviewed == "reviewed" %}selected{% endif %}>Reviewed</option>
+        </select>
+      </div>
+      <div class="col-md-4 d-flex align-items-end">
+        <button type="submit" class="btn btn-outline-light me-2">Apply Filters</button>
+        <a href="{% url 'phishing-alerts' %}" class="btn btn-secondary">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Alerts List -->
+<div class="card bg-dark border-secondary">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-dark table-hover mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>Report</th>
+            <th>Submitted By</th>
+            <th>Risk Score</th>
+            <th>Alert Level</th>
+            <th>Created</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if page_obj.object_list %}
+            {% for alert in page_obj.object_list %}
+              <tr>
+                <td>
+                  <div>
+                    <strong>{{ alert.report.unit_name }}</strong><br>
+                    <small class="text-muted">{{ alert.report.division_office }} - {{ alert.report.section }}</small>
+                  </div>
+                </td>
+                <td>{{ alert.report.submitted_by.username }}</td>
+                <td>
+                  <span class="badge {% if alert.risk_score >= 70 %}bg-danger{% elif alert.risk_score >= 30 %}bg-warning{% else %}bg-info{% endif %}">
+                    {{ alert.risk_score }}/100
+                  </span>
+                </td>
+                <td>
+                  <span class="badge {% if alert.alert_level == "high" %}bg-danger{% elif alert.alert_level == "medium" %}bg-warning{% else %}bg-info{% endif %}">
+                    {{ alert.alert_level|upper }}
+                  </span>
+                </td>
+                <td>
+                  <div>
+                    {{ alert.created_at|date:"M d, Y" }}<br>
+                    <small class="text-muted">{{ alert.created_at|time:"H:i" }}</small>
+                  </div>
+                </td>
+                <td>
+                  {% if alert.reviewed %}
+                    <span class="badge bg-success">Reviewed</span>
+                    {% if alert.reviewed_by %}
+                      <br><small class="text-muted">by {{ alert.reviewed_by.username }}</small>
+                    {% endif %}
+                  {% else %}
+                    <span class="badge bg-warning">Pending</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-info me-1" data-bs-toggle="modal" data-bs-target="#alertModal{{ alert.pk }}">
+                    Details
+                  </button>
+                  {% if not alert.reviewed %}
+                    <form method="post" action="{% url 'mark-phishing-alert-reviewed' alert.pk %}" class="d-inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="admin_notes" value="">
+                      <button type="submit" class="btn btn-sm btn-success">Mark Reviewed</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+
+              <!-- Alert Details Modal -->
+              <div class="modal fade" id="alertModal{{ alert.pk }}" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                  <div class="modal-content bg-dark text-light">
+                    <div class="modal-header border-secondary">
+                      <h5 class="modal-title">Phishing Alert Details</h5>
+                      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                      <div class="row mb-3">
+                        <div class="col-md-6">
+                          <h6>Report Information</h6>
+                          <p><strong>Unit:</strong> {{ alert.report.unit_name }}</p>
+                          <p><strong>Division:</strong> {{ alert.report.division_office }}</p>
+                          <p><strong>Section:</strong> {{ alert.report.section }}</p>
+                          <p><strong>Submitted:</strong> {{ alert.report.created_at|date:"M d, Y H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                          <h6>Alert Information</h6>
+                          <p><strong>Risk Score:</strong> <span class="badge {% if alert.risk_score >= 70 %}bg-danger{% elif alert.risk_score >= 30 %}bg-warning{% else %}bg-info{% endif %}">{{ alert.risk_score }}/100</span></p>
+                          <p><strong>Alert Level:</strong> <span class="badge {% if alert.alert_level == "high" %}bg-danger{% elif alert.alert_level == "medium" %}bg-warning{% else %}bg-info{% endif %}">{{ alert.alert_level|upper }}</span></p>
+                          <p><strong>Created:</strong> {{ alert.created_at|date:"M d, Y H:i" }}</p>
+                          <p><strong>Status:</strong> {% if alert.reviewed %}<span class="badge bg-success">Reviewed</span>{% else %}<span class="badge bg-warning">Pending</span>{% endif %}</p>
+                        </div>
+                      </div>
+                      
+                      <h6>Risk Factors Detected:</h6>
+                      <ul class="list-unstyled">
+                        {% for factor in alert.risk_factors %}
+                          <li class="mb-2">
+                            <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                            {{ factor }}
+                          </li>
+                        {% empty %}
+                          <li class="text-muted">No specific risk factors recorded.</li>
+                        {% endfor %}
+                      </ul>
+                      
+                      {% if alert.client_ip %}
+                        <h6 class="mt-3">Technical Details:</h6>
+                        <p><strong>Client IP:</strong> {{ alert.client_ip }}</p>
+                        <p><strong>User Agent:</strong> <small class="text-muted">{{ alert.user_agent|truncatechars:100 }}</small></p>
+                      {% endif %}
+                      
+                      {% if alert.admin_notes %}
+                        <h6 class="mt-3">Admin Notes:</h6>
+                        <div class="alert alert-info">
+                          {{ alert.admin_notes }}
+                        </div>
+                      {% endif %}
+                    </div>
+                    <div class="modal-footer border-secondary">
+                      <a href="{% url 'admin-report-detail' alert.report.pk %}" class="btn btn-outline-light">View Full Report</a>
+                      {% if not alert.reviewed %}
+                        <form method="post" action="{% url 'mark-phishing-alert-reviewed' alert.pk %}" class="d-inline">
+                          {% csrf_token %}
+                          <div class="input-group mb-3">
+                            <input type="text" name="admin_notes" class="form-control bg-dark border-secondary text-light" placeholder="Add admin notes...">
+                            <button type="submit" class="btn btn-success">Mark Reviewed</button>
+                          </div>
+                        </form>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">
+                <i class="fas fa-shield-alt fa-3x mb-3 d-block"></i>
+                No phishing alerts found matching the current filters.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer border-secondary">
+      <nav aria-label="Alert pagination">
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ page_obj.previous_page_number }}&level={{ level }}&reviewed={{ reviewed }}">Previous</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled">
+              <span class="page-link">Previous</span>
+            </li>
+          {% endif %}
+
+          <li class="page-item disabled">
+            <span class="page-link">
+              Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+          </li>
+
+          {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ page_obj.next_page_number }}&level={{ level }}&reviewed={{ reviewed }}">Next</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled">
+              <span class="page-link">Next</span>
+            </li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

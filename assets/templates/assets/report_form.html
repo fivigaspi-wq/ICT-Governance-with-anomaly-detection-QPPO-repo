@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Asset Report • PNP Assets{% endblock %}
+
+{% block content %}
+<h1 class="h4 mb-3">
+  {% if report %}Edit Asset Report{% else %}New Asset Report{% endif %}
+</h1>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+
+  <div class="card bg-dark border-secondary mb-3">
+    <div class="card-header border-secondary">
+      <h2 class="h6 mb-0 text-gold text-uppercase small">1. Organizational Details</h2>
+    </div>
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.division_office.label }}</label>
+        {{ form.division_office }}
+        {% if form.division_office.errors %}
+          <div class="invalid-feedback d-block small">{{ form.division_office.errors|striptags }}</div>
+        {% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.section.label }}</label>
+        {{ form.section }}
+        {% if form.section.errors %}
+          <div class="invalid-feedback d-block small">{{ form.section.errors|striptags }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card bg-dark border-secondary mb-3">
+    <div class="card-header border-secondary">
+      <h2 class="h6 mb-0 text-gold text-uppercase small">2. Unit & Hardware</h2>
+    </div>
+    <div class="card-body row g-3">
+      <div class="col-md-4">
+        <label class="form-label small text-uppercase">{{ form.computer_type.label }}</label>
+        {{ form.computer_type }}
+      </div>
+      <div class="col-md-8">
+        <label class="form-label small text-uppercase">{{ form.unit_name.label }}</label>
+        {{ form.unit_name }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.serial_number.label }}</label>
+        {{ form.serial_number }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-uppercase">{{ form.acquisition_type.label }}</label>
+        {{ form.acquisition_type }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-uppercase">{{ form.year_acquired.label }}</label>
+        {{ form.year_acquired }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card bg-dark border-secondary mb-3">
+    <div class="card-header border-secondary">
+      <h2 class="h6 mb-0 text-gold text-uppercase small">3. Operating System & Software</h2>
+    </div>
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.os.label }}</label>
+        {{ form.os }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.pnp_certified_is.label }}</label>
+        {{ form.pnp_certified_is }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.antivirus.label }}</label>
+        {{ form.antivirus }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.office_productivity.label }}</label>
+        {{ form.office_productivity }}
+      </div>
+      <div class="col-md-12">
+        <label class="form-label small text-uppercase">{{ form.other_is.label }}</label>
+        {{ form.other_is }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card bg-dark border-secondary mb-3">
+    <div class="card-header border-secondary">
+      <h2 class="h6 mb-0 text-gold text-uppercase small">4. Processor & Memory</h2>
+    </div>
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.processor_series.label }}</label>
+        {{ form.processor_series }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.processor_speed.label }}</label>
+        {{ form.processor_speed }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.memory_frequency.label }}</label>
+        {{ form.memory_frequency }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.memory_capacity.label }}</label>
+        {{ form.memory_capacity }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card bg-dark border-secondary mb-3">
+    <div class="card-header border-secondary">
+      <h2 class="h6 mb-0 text-gold text-uppercase small">5. Storage</h2>
+    </div>
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.hdd_connector.label }}</label>
+        {{ form.hdd_connector }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.hdd_size.label }}</label>
+        {{ form.hdd_size }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card bg-dark border-secondary mb-3">
+    <div class="card-header border-secondary">
+      <h2 class="h6 mb-0 text-gold text-uppercase small">6. Graphics & Display</h2>
+    </div>
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.graphics_adapter.label }}</label>
+        {{ form.graphics_adapter }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.vram_capacity.label }}</label>
+        {{ form.vram_capacity }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.monitor_type.label }}</label>
+        {{ form.monitor_type }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.monitor_size.label }}</label>
+        {{ form.monitor_size }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card bg-dark border-secondary mb-3">
+    <div class="card-header border-secondary">
+      <h2 class="h6 mb-0 text-gold text-uppercase small">7. Assignment</h2>
+    </div>
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.issued_to.label }}</label>
+        {{ form.issued_to }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.viber_number.label }}</label>
+        {{ form.viber_number }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card bg-dark border-secondary mb-3">
+    <div class="card-header border-secondary">
+      <h2 class="h6 mb-0 text-gold text-uppercase small">8. Cybereason Status</h2>
+    </div>
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.cybereason_status.label }}</label>
+        {{ form.cybereason_status }}
+      </div>
+    </div>
+  </div>
+
+  <div class="card bg-dark border-secondary mb-3">
+    <div class="card-header border-secondary">
+      <h2 class="h6 mb-0 text-gold text-uppercase small">9. Unit Condition</h2>
+    </div>
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        <label class="form-label small text-uppercase">{{ form.remarks.label }}</label>
+        {{ form.remarks }}
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <a href="{% url 'user-dashboard' %}" class="btn btn-sm btn-outline-light">Back to Dashboard</a>
+    <div class="text-end">
+      <button type="submit" name="action" value="save_draft" class="btn btn-outline-light me-2">
+        Save as Draft
+      </button>
+      <button type="submit" name="action" value="add_another" class="btn btn-outline-info me-2">
+        Add Another Report
+      </button>
+      <button type="submit" name="action" value="submit" class="btn btn-gold">
+        Submit Report
+      </button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+

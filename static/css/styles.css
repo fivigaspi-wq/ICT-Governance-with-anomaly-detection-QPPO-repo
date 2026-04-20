@@ -1,0 +1,89 @@
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.bg-navy {
+  background-color: #020b1a;
+}
+
+.text-gold {
+  color: #d4af37;
+}
+
+.sidebar .nav-link.active,
+.sidebar .nav-link:hover {
+  background-color: rgba(212, 175, 55, 0.15);
+  color: #fff;
+}
+
+.status-badge-draft {
+  background-color: #6c757d;
+}
+
+.status-badge-submitted {
+  background-color: #ffc107;
+  color: #000;
+}
+
+.status-badge-reviewed {
+  background-color: #198754;
+}
+
+.online-dot,
+.offline-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.online-dot {
+  background-color: #28a745;
+}
+
+.offline-dot {
+  background-color: #6c757d;
+}
+
+.sidebar {
+  width: 240px;
+}
+
+.topbar {
+  background-color: #050f23;
+}
+
+.btn-gold {
+  background-color: #d4af37;
+  border-color: #d4af37;
+  color: #020b1a;
+}
+
+.btn-gold:hover {
+  background-color: #e0c15a;
+  border-color: #e0c15a;
+  color: #020b1a;
+}
+
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at top, rgba(212, 175, 55, 0.15), transparent 55%);
+  pointer-events: none;
+}
+
+.login-card {
+  max-width: 420px;
+  width: 100%;
+  background-color: #050f23;
+}
+
+.logo-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid #d4af37;
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.25);
+}
+

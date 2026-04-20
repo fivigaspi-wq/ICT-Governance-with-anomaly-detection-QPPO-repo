@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Blocked IPs • PNP Assets{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Blocked IP Addresses</h1>
+  <div>
+    <a href="{% url 'security-dashboard' %}" class="btn btn-outline-light me-2">
+      Back to Security
+    </a>
+    <a href="{% url 'blocked-ip-create' %}" class="btn btn-gold">
+      Block New IP
+    </a>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-8">
+        <input type="text" name="q" class="form-control" placeholder="Search by IP address or reason..." value="{{ query }}">
+      </div>
+      <div class="col-md-4">
+        <button type="submit" class="btn btn-gold w-100">Search</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Results -->
+{% if page_obj %}
+  <div class="card bg-dark border-secondary">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-dark table-hover">
+          <thead>
+            <tr>
+              <th>IP Address</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Created By</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for blocked_ip in page_obj %}
+            <tr>
+              <td class="text-danger fw-bold">{{ blocked_ip.ip_address }}</td>
+              <td>{{ blocked_ip.reason|default:"No reason provided" }}</td>
+              <td>
+                {% if blocked_ip.is_active %}
+                  <span class="badge bg-danger">Active</span>
+                {% else %}
+                  <span class="badge bg-secondary">Inactive</span>
+                {% endif %}
+              </td>
+              <td>{{ blocked_ip.created_at|date:"Y-m-d H:i" }}</td>
+              <td>{{ blocked_ip.created_by.username|default:"System" }}</td>
+              <td>
+                <div class="btn-group btn-group-sm" role="group">
+                  <a href="{% url 'blocked-ip-edit' blocked_ip.pk %}" class="btn btn-outline-light btn-sm">
+                    <i class="fas fa-edit"></i>
+                  </a>
+                  <form method="post" action="{% url 'blocked-ip-delete' blocked_ip.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Are you sure you want to remove this IP from the block list?')">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+      <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link bg-dark text-light" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}">Previous</a>
+          </li>
+        {% endif %}
+        
+        {% for num in page_obj.paginator.page_range %}
+          {% if page_obj.number == num %}
+            <li class="page-item active">
+              <span class="page-link bg-gold text-dark">{{ num }}</span>
+            </li>
+          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+              <a class="page-link bg-dark text-light" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}">{{ num }}</a>
+            </li>
+          {% endif %}
+        {% endfor %}
+        
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link bg-dark text-light" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}">Next</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="card bg-dark border-secondary">
+    <div class="card-body text-center py-5">
+      <i class="fas fa-shield-alt fa-3x text-muted mb-3"></i>
+      <h5 class="text-light">No Blocked IPs Found</h5>
+      <p class="text-muted">
+        {% if query %}
+          No blocked IPs match your search criteria.
+        {% else %}
+          No IP addresses are currently blocked.
+        {% endif %}
+      </p>
+      <a href="{% url 'blocked-ip-create' %}" class="btn btn-gold">Block Your First IP</a>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Statistics -->
+<div class="row g-3 mt-4">
+  <div class="col-md-4">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body text-center">
+        <h6 class="text-muted">Total Blocked</h6>
+        <h3 class="text-danger">{{ page_obj.paginator.count }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body text-center">
+        <h6 class="text-muted">Active Blocks</h6>
+        <h3 class="text-danger">
+          {% with active_count=page_obj.paginator.object_list|selectattr:'is_active'|list|length %}
+            {{ active_count }}
+          {% endwith %}
+        </h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body text-center">
+        <h6 class="text-muted">Added This Week</h6>
+        <h3 class="text-warning">
+          {% with week_count=page_obj.paginator.object_list|selectattr:'created_at'|list|length %}
+            <!-- This would need proper date filtering in the view -->
+            N/A
+          {% endwith %}
+        </h3>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

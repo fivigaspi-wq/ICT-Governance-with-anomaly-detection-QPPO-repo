@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if mode == "create" %}Create Field User • PNP Assets{% else %}Edit Field User • PNP Assets{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">
+    {% if mode == "create" %}Create Field User{% else %}Edit Field User{% endif %}
+  </h1>
+  <a href="{% url 'admin-user-list' %}" class="btn btn-sm btn-outline-light">Back to Users</a>
+</div>
+
+<div class="card bg-dark border-secondary">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="row g-3">
+        {% for field in form %}
+          <div class="col-md-6">
+            <label class="form-label small text-uppercase">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+              <div class="invalid-feedback d-block small">
+                {{ field.errors|striptags }}
+              </div>
+            {% endif %}
+            {% if field.help_text %}
+              <div class="form-text text-muted small">{{ field.help_text }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="mt-4 d-flex justify-content-between">
+        {% if user_obj %}
+          <div class="text-muted small">
+            <strong>Username:</strong> {{ user_obj.username }}<br>
+            <strong>Status:</strong>
+            {% if user_obj.is_active %}
+              Active
+            {% else %}
+              Deactivated
+            {% endif %}
+          </div>
+        {% endif %}
+        <div class="text-end ms-auto">
+          <button type="submit" class="btn btn-gold">
+            {% if mode == "create" %}Create User{% else %}Save Changes{% endif %}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Report Group • PNP Assets{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-0">Report Group ({{ group_count }} reports)</h1>
+    <p class="text-muted small mb-0">Session Group: {{ representative_report.session_group }}</p>
+    <p class="text-muted small mb-0">Submitted by: {{ representative_report.submitted_by.username }}</p>
+  </div>
+  <a href="{% url 'admin-report-list' %}" class="btn btn-sm btn-outline-light">Back to All Reports</a>
+</div>
+
+<div class="row">
+  {% for report in group_reports %}
+    <div class="col-12 mb-3">
+      <div class="card bg-dark border-secondary">
+        <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+          <h5 class="mb-0 text-gold">
+            Report {{ forloop.counter }}: {{ report.unit_name }}
+            {% if report.status == "draft" %}
+              <span class="badge status-badge-draft ms-2">Draft</span>
+            {% elif report.status == "submitted" %}
+              <span class="badge status-badge-submitted ms-2">Submitted</span>
+            {% elif report.status == "flagged" %}
+              <span class="badge status-badge-flagged ms-2">Flagged</span>
+            {% else %}
+              <span class="badge status-badge-reviewed ms-2">Reviewed</span>
+            {% endif %}
+          </h5>
+          <small class="text-muted">{{ report.created_at|date:"M d, Y H:i" }}</small>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <p class="mb-1"><strong>Division/Office:</strong> {{ report.division_office }}</p>
+              <p class="mb-1"><strong>Section:</strong> {{ report.section }}</p>
+              <p class="mb-1"><strong>Computer Type:</strong> {{ report.get_computer_type_display }}</p>
+              <p class="mb-1"><strong>Serial Number:</strong> {{ report.serial_number }}</p>
+              <p class="mb-1"><strong>Issued To:</strong> {{ report.issued_to }}</p>
+              <p class="mb-1"><strong>Viber Number:</strong> {{ report.viber_number }}</p>
+            </div>
+            <div class="col-md-6">
+              <p class="mb-1"><strong>Operating System:</strong> {{ report.os }}</p>
+              <p class="mb-1"><strong>Processor:</strong> {{ report.processor_series }} {{ report.processor_speed }}</p>
+              <p class="mb-1"><strong>Memory:</strong> {{ report.memory_capacity }} ({{ report.memory_frequency }})</p>
+              <p class="mb-1"><strong>Storage:</strong> {{ report.hdd_size }} {{ report.hdd_connector }}</p>
+              <p class="mb-1"><strong>Graphics:</strong> {{ report.graphics_adapter }} ({{ report.vram_capacity }})</p>
+              <p class="mb-1"><strong>Monitor:</strong> {{ report.monitor_type }} {{ report.monitor_size }}</p>
+            </div>
+          </div>
+          
+          <div class="mt-3">
+            <p class="mb-1"><strong>PNP Certified IS:</strong> {{ report.pnp_certified_is }}</p>
+            <p class="mb-1"><strong>Antivirus:</strong> {{ report.antivirus }}</p>
+            <p class="mb-1"><strong>Office Software:</strong> {{ report.office_productivity }}</p>
+            {% if report.other_is %}
+              <p class="mb-1"><strong>Other IS:</strong> {{ report.other_is }}</p>
+            {% endif %}
+            <p class="mb-1"><strong>Cybereason Status:</strong> {{ report.get_cybereason_status_display }}</p>
+            <p class="mb-1"><strong>Remarks:</strong> <span class="badge 
+              {% if report.remarks == 'Operational' %}bg-success
+              {% elif report.remarks == 'For Repair' %}bg-warning
+              {% elif report.remarks == 'Condemned' %}bg-danger
+              {% else %}bg-secondary{% endif %}">{{ report.get_remarks_display }}</span></p>
+          </div>
+          
+          {% if report.admin_remarks %}
+            <div class="mt-3">
+              <p class="mb-1"><strong>Admin Remarks:</strong> {{ report.admin_remarks }}</p>
+            </div>
+          {% endif %}
+          
+          {% if report.phishing_flag %}
+            <div class="mt-3">
+              <div class="alert alert-warning border-warning">
+                <strong>⚠️ Security Alert:</strong> This report was flagged for potential security issues.
+                <br><strong>Risk Score:</strong> {{ report.risk_score }}/100
+                {% if report.risk_factors %}
+                  <br><strong>Risk Factors:</strong> {{ report.risk_factors|join:", " }}
+                {% endif %}
+              </div>
+            </div>
+          {% endif %}
+          
+          <div class="mt-3 d-flex gap-2">
+            <a href="{% url 'admin-report-detail' report.pk %}" class="btn btn-sm btn-outline-light">
+              View Details
+            </a>
+            {% if report.status == "submitted" or report.status == "flagged" %}
+              <form
+                action="{% url 'admin-report-review' report.pk %}"
+                method="post"
+                class="d-inline"
+              >
+                {% csrf_token %}
+                <input type="hidden" name="admin_remarks" value="">
+                <button type="submit" class="btn btn-sm btn-success">
+                  Mark as Reviewed
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

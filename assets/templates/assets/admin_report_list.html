@@ -1,0 +1,496 @@
+{% extends "base.html" %}
+
+{% block title %}All Reports • PNP Assets{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-0">All Asset Reports</h1>
+    <p class="text-muted small mb-0">Search, filter, and review submitted reports from all field units.</p>
+  </div>
+  <div>
+    <button type="button" class="btn btn-success" id="export-selected-btn" disabled>
+      <i class="fas fa-file-excel"></i> Export Selected to Excel
+    </button>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-6">
+        <input
+          type="text"
+          class="form-control bg-dark border-secondary text-light"
+          name="q"
+          placeholder="Search by unit, division, section, serial, or issued to…"
+          value="{{ query }}"
+        >
+      </div>
+      <div class="col-md-2">
+        <input
+          type="text"
+          class="form-control bg-dark border-secondary text-light"
+          name="division"
+          placeholder="Filter by division / office"
+          value="{{ division }}"
+        >
+      </div>
+      <div class="col-md-2">
+        <input
+          type="text"
+          class="form-control bg-dark border-secondary text-light"
+          name="user"
+          placeholder="Submitted by (user id)"
+          value="{{ user_id }}"
+        >
+      </div>
+      <div class="col-md-2 d-grid">
+        <button class="btn btn-sm btn-outline-light" type="submit">Apply Filters</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Draft Reports Section -->
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-header border-secondary">
+    <h2 class="h6 mb-0 text-warning text-uppercase small">
+      <i class="fas fa-edit me-2"></i>Draft Reports ({{ draft_count }})
+    </h2>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-dark table-hover mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>
+              <input type="checkbox" class="form-check-input draft-select-all">
+            </th>
+            <th>Unit Name</th>
+            <th>Division / Office</th>
+            <th>Section</th>
+            <th>Submitted By</th>
+            <th>Created</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if draft_reports %}
+            {% for report in draft_reports %}
+              <tr>
+                <td>
+                  <input type="checkbox" class="report-checkbox form-check-input draft-checkbox" value="{{ report.pk }}">
+                </td>
+                <td>{{ report.unit_name }}</td>
+                <td>{{ report.division_office }}</td>
+                <td>{{ report.section }}</td>
+                <td>{{ report.submitted_by.username }}</td>
+                <td>{{ report.created_at|date:"M d, Y H:i" }}</td>
+                <td class="text-end">
+                  <a href="{% url 'admin-report-detail' report.pk %}" class="btn btn-sm btn-outline-light">
+                    View
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-3">
+                <i class="fas fa-edit fa-2x mb-2 d-block"></i>
+                No draft reports found.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Draft Reports Pagination -->
+    {% if draft_reports.has_other_pages %}
+      <div class="card-footer border-secondary">
+        <nav aria-label="Draft reports pagination">
+          <ul class="pagination pagination-sm mb-0">
+            {% if draft_reports.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&division={{ division }}&user={{ user_id }}&draft_page={{ draft_reports.previous_page_number }}&submitted_page={{ submitted_page }}&reviewed_page={{ reviewed_page }}">Previous</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled">
+                <span class="page-link">Previous</span>
+              </li>
+            {% endif %}
+
+            <li class="page-item disabled">
+              <span class="page-link">
+                Page {{ draft_reports.number }} of {{ draft_reports.paginator.num_pages }}
+              </span>
+            </li>
+
+            {% if draft_reports.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&division={{ division }}&user={{ user_id }}&draft_page={{ draft_reports.next_page_number }}&submitted_page={{ submitted_page }}&reviewed_page={{ reviewed_page }}">Next</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled">
+                <span class="page-link">Next</span>
+              </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Submitted Reports Section -->
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-header border-secondary">
+    <h2 class="h6 mb-0 text-info text-uppercase small">
+      <i class="fas fa-paper-plane me-2"></i>Submitted Reports ({{ submitted_count }})
+    </h2>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-dark table-hover mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>
+              <input type="checkbox" class="form-check-input submitted-select-all">
+            </th>
+            <th>Unit Name</th>
+            <th>Division / Office</th>
+            <th>Section</th>
+            <th>Submitted By</th>
+            <th>Created</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if submitted_groups %}
+            {% for group_id, group_data in submitted_groups.items %}
+              <tr class="table-info">
+                <td>
+                  <input type="checkbox" class="report-checkbox form-check-input submitted-checkbox group-checkbox" 
+                         value="{{ group_data.representative.pk }}" data-group="{{ group_id }}">
+                </td>
+                <td>
+                  <strong>{{ group_data.representative.unit_name }}</strong>
+                  <span class="badge bg-info ms-2">{{ group_data.count }} reports</span>
+                </td>
+                <td>{{ group_data.representative.division_office }}</td>
+                <td>{{ group_data.representative.section }}</td>
+                <td>{{ group_data.representative.submitted_by.username }}</td>
+                <td>{{ group_data.representative.created_at|date:"M d, Y H:i" }}</td>
+                <td class="text-end">
+                  <a href="{% url 'admin-report-group-detail' group_data.representative.pk %}" class="btn btn-sm btn-outline-light">
+                    View Group
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+          
+          {% if submitted_reports %}
+            {% for report in submitted_reports %}
+              <tr>
+                <td>
+                  <input type="checkbox" class="report-checkbox form-check-input submitted-checkbox" value="{{ report.pk }}">
+                </td>
+                <td>{{ report.unit_name }}</td>
+                <td>{{ report.division_office }}</td>
+                <td>{{ report.section }}</td>
+                <td>{{ report.submitted_by.username }}</td>
+                <td>{{ report.created_at|date:"M d, Y H:i" }}</td>
+                <td class="text-end">
+                  <a href="{% url 'admin-report-detail' report.pk %}" class="btn btn-sm btn-outline-light">
+                    View
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+          
+          {% if not submitted_groups and not submitted_reports %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-3">
+                <i class="fas fa-paper-plane fa-2x mb-2 d-block"></i>
+                No submitted reports found.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Submitted Reports Pagination -->
+    {% if submitted_reports.has_other_pages %}
+      <div class="card-footer border-secondary">
+        <nav aria-label="Submitted reports pagination">
+          <ul class="pagination pagination-sm mb-0">
+            {% if submitted_reports.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&division={{ division }}&user={{ user_id }}&draft_page={{ draft_page }}&submitted_page={{ submitted_reports.previous_page_number }}&reviewed_page={{ reviewed_page }}">Previous</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled">
+                <span class="page-link">Previous</span>
+              </li>
+            {% endif %}
+
+            <li class="page-item disabled">
+              <span class="page-link">
+                Page {{ submitted_reports.number }} of {{ submitted_reports.paginator.num_pages }}
+              </span>
+            </li>
+
+            {% if submitted_reports.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&division={{ division }}&user={{ user_id }}&draft_page={{ draft_page }}&submitted_page={{ submitted_reports.next_page_number }}&reviewed_page={{ reviewed_page }}">Next</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled">
+                <span class="page-link">Next</span>
+              </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Reviewed Reports Section -->
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-header border-secondary">
+    <h2 class="h6 mb-0 text-success text-uppercase small">
+      <i class="fas fa-check-circle me-2"></i>Reviewed Reports ({{ reviewed_count }})
+    </h2>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-dark table-hover mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>
+              <input type="checkbox" class="form-check-input reviewed-select-all">
+            </th>
+            <th>Unit Name</th>
+            <th>Division / Office</th>
+            <th>Section</th>
+            <th>Submitted By</th>
+            <th>Created</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if reviewed_reports %}
+            {% for report in reviewed_reports %}
+              <tr>
+                <td>
+                  <input type="checkbox" class="report-checkbox form-check-input reviewed-checkbox" value="{{ report.pk }}">
+                </td>
+                <td>{{ report.unit_name }}</td>
+                <td>{{ report.division_office }}</td>
+                <td>{{ report.section }}</td>
+                <td>{{ report.submitted_by.username }}</td>
+                <td>{{ report.created_at|date:"M d, Y H:i" }}</td>
+                <td class="text-end">
+                  <a href="{% url 'admin-report-detail' report.pk %}" class="btn btn-sm btn-outline-light">
+                    View
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-3">
+                <i class="fas fa-check-circle fa-2x mb-2 d-block"></i>
+                No reviewed reports found.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Reviewed Reports Pagination -->
+    {% if reviewed_reports.has_other_pages %}
+      <div class="card-footer border-secondary">
+        <nav aria-label="Reviewed reports pagination">
+          <ul class="pagination pagination-sm mb-0">
+            {% if reviewed_reports.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&division={{ division }}&user={{ user_id }}&draft_page={{ draft_page }}&submitted_page={{ submitted_page }}&reviewed_page={{ reviewed_reports.previous_page_number }}">Previous</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled">
+                <span class="page-link">Previous</span>
+              </li>
+            {% endif %}
+
+            <li class="page-item disabled">
+              <span class="page-link">
+                Page {{ reviewed_reports.number }} of {{ reviewed_reports.paginator.num_pages }}
+              </span>
+            </li>
+
+            {% if reviewed_reports.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&division={{ division }}&user={{ user_id }}&draft_page={{ draft_page }}&submitted_page={{ submitted_page }}&reviewed_page={{ reviewed_reports.next_page_number }}">Next</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled">
+                <span class="page-link">Next</span>
+              </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get current page parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const draftPage = urlParams.get('draft_page') || '1';
+    const submittedPage = urlParams.get('submitted_page') || '1';
+    const reviewedPage = urlParams.get('reviewed_page') || '1';
+    
+    // Draft reports checkbox handling
+    const draftSelectAll = document.querySelector('.draft-select-all');
+    const draftCheckboxes = document.querySelectorAll('.draft-checkbox');
+    
+    if (draftSelectAll) {
+        draftSelectAll.addEventListener('change', function() {
+            draftCheckboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+            updateExportButton();
+        });
+        
+        draftCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', updateExportButton);
+        });
+    }
+    
+    // Submitted reports checkbox handling
+    const submittedSelectAll = document.querySelector('.submitted-select-all');
+    const submittedCheckboxes = document.querySelectorAll('.submitted-checkbox');
+    
+    if (submittedSelectAll) {
+        submittedSelectAll.addEventListener('change', function() {
+            submittedCheckboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+            updateExportButton();
+        });
+        
+        submittedCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                // If this is a group checkbox, handle all reports in the group
+                if (this.classList.contains('group-checkbox')) {
+                    const groupId = this.getAttribute('data-group');
+                    // For now, we'll handle group expansion in the backend
+                }
+                updateExportButton();
+            });
+        });
+    }
+    
+    // Reviewed reports checkbox handling
+    const reviewedSelectAll = document.querySelector('.reviewed-select-all');
+    const reviewedCheckboxes = document.querySelectorAll('.reviewed-checkbox');
+    
+    if (reviewedSelectAll) {
+        reviewedSelectAll.addEventListener('change', function() {
+            reviewedCheckboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+            updateExportButton();
+        });
+        
+        reviewedCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', updateExportButton);
+        });
+    }
+    
+    function updateExportButton() {
+        const selectedCount = document.querySelectorAll('.report-checkbox:checked').length;
+        const exportBtn = document.getElementById('export-selected-btn');
+        if (exportBtn) {
+            exportBtn.disabled = selectedCount === 0;
+            exportBtn.innerHTML = `<i class="fas fa-file-excel"></i> Export Selected (${selectedCount}) to Excel`;
+        }
+    }
+    
+    // Handle export button click
+    const exportBtn = document.getElementById('export-selected-btn');
+    if (exportBtn) {
+        exportBtn.addEventListener('click', function() {
+            const selectedReports = [];
+            document.querySelectorAll('.report-checkbox:checked').forEach(checkbox => {
+                selectedReports.push(checkbox.value);
+            });
+            
+            if (selectedReports.length > 0) {
+                // Create form and submit with selected report IDs
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '{% url "export-reports-excel" %}';
+                
+                // Add CSRF token
+                const csrfToken = document.createElement('input');
+                csrfToken.type = 'hidden';
+                csrfToken.name = 'csrfmiddlewaretoken';
+                csrfToken.value = '{{ csrf_token }}';
+                form.appendChild(csrfToken);
+                
+                // Add selected report IDs
+                selectedReports.forEach(id => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'selected_reports';
+                    input.value = id;
+                    form.appendChild(input);
+                });
+                
+                document.body.appendChild(form);
+                form.submit();
+            }
+        });
+    }
+    
+    // Pagination navigation functions
+    function navigateToPage(section, page) {
+        const urlParams = new URLSearchParams(window.location.search);
+        urlParams.set(section + '_page', page);
+        urlParams.delete('page'); // Remove old page parameter
+        
+        // Keep other parameters
+        const newUrl = window.location.pathname + '?' + urlParams.toString();
+        window.location.href = newUrl;
+    }
+    
+    // Add pagination click handlers
+    document.querySelectorAll('a[href*="_page="]').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const href = this.getAttribute('href');
+            const urlParams = new URLSearchParams(href.split('?')[1]);
+            const section = href.includes('draft_page') ? 'draft' : 
+                           href.includes('submitted_page') ? 'submitted' : 'reviewed';
+            const page = urlParams.get(section + '_page');
+            navigateToPage(section, page);
+        });
+    });
+    
+    // Initial state
+    updateExportButton();
+});
+</script>
+{% endblock %}
+

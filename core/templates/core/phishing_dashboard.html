@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Phishing Detection Dashboard • PNP Assets{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-0">Phishing Detection Dashboard</h1>
+    <p class="text-muted small mb-0">Monitor and manage security threats detected in asset reports.</p>
+  </div>
+  <div>
+    <a href="{% url 'phishing-alerts' %}" class="btn btn-danger me-2">
+      <i class="fas fa-exclamation-triangle"></i> View Alerts {% if unresolved_phishing_alerts > 0 %}<span class="badge bg-light text-danger">{{ unresolved_phishing_alerts }}</span>{% endif %}
+    </a>
+    <a href="{% url 'security-dashboard' %}" class="btn btn-warning me-2">
+      <i class="fas fa-lock"></i> Security Center
+    </a>
+    <a href="{% url 'admin-dashboard' %}" class="btn btn-outline-light">
+      <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+  </div>
+</div>
+
+<!-- Phishing Statistics Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card bg-danger border-secondary h-100">
+      <div class="card-body">
+        <p class="text-white text-uppercase small mb-1">Flagged Reports</p>
+        <h2 class="fw-bold text-white mb-0">{{ flagged_reports }}</h2>
+        <small class="text-white-50">Auto-flagged for review</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card bg-warning border-secondary h-100">
+      <div class="card-body">
+        <p class="text-dark text-uppercase small mb-1">High Risk</p>
+        <h2 class="fw-bold text-dark mb-0">{{ high_risk_reports }}</h2>
+        <small class="text-muted">Score ≥ 70</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card bg-info border-secondary h-100">
+      <div class="card-body">
+        <p class="text-white text-uppercase small mb-1">Medium Risk</p>
+        <h2 class="fw-bold text-white mb-0">{{ medium_risk_reports }}</h2>
+        <small class="text-white-50">Score 30-69</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card bg-secondary border-secondary h-100">
+      <div class="card-body">
+        <p class="text-white text-uppercase small mb-1">Unresolved Alerts</p>
+        <h2 class="fw-bold text-white mb-0">{{ unresolved_phishing_alerts }}</h2>
+        <small class="text-white-50">Pending review</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent High-Risk Reports -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-8">
+    <div class="card bg-dark border-secondary">
+      <div class="card-header border-secondary">
+        <h2 class="h6 mb-0 text-warning text-uppercase small">Recent High-Risk Reports</h2>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-dark table-hover mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>Unit Name</th>
+                <th>Submitted By</th>
+                <th>Risk Score</th>
+                <th>Status</th>
+                <th>Submitted</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if high_risk_reports_list %}
+                {% for report in high_risk_reports_list %}
+                  <tr>
+                    <td>
+                      <div>
+                        <strong>{{ report.unit_name }}</strong><br>
+                        <small class="text-muted">{{ report.division_office }}</small>
+                      </div>
+                    </td>
+                    <td>{{ report.submitted_by.username }}</td>
+                    <td>
+                      <span class="badge bg-danger">{{ report.risk_score }}/100</span>
+                    </td>
+                    <td>
+                      {% if report.status == "flagged" %}
+                        <span class="badge bg-danger">Flagged</span>
+                      {% else %}
+                        <span class="badge bg-warning">High Risk</span>
+                      {% endif %}
+                    </td>
+                    <td>{{ report.created_at|date:"M d, H:i" }}</td>
+                    <td class="text-end">
+                      <a href="{% url 'admin-report-detail' report.pk %}" class="btn btn-sm btn-outline-light">
+                        Review
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-3">
+                    <i class="fas fa-shield-alt fa-2x mb-2 d-block"></i>
+                    No high-risk reports found. System is operating normally.
+                  </td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-12 col-lg-4">
+    <div class="card bg-dark border-secondary">
+      <div class="card-header border-secondary">
+        <h2 class="h6 mb-0 text-info text-uppercase small">Detection Statistics</h2>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted">Detection Rate</span>
+            <span class="text-light fw-bold">{{ detection_rate }}%</span>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar bg-danger" style="width: {{ detection_rate }}%"></div>
+          </div>
+        </div>
+        
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted">False Positive Rate</span>
+            <span class="text-light fw-bold">{{ false_positive_rate }}%</span>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar bg-warning" style="width: {{ false_positive_rate }}%"></div>
+          </div>
+        </div>
+        
+        <div class="row text-center mt-4">
+          <div class="col-6">
+            <div class="border-end border-secondary">
+              <h4 class="text-success mb-1">{{ today_detections }}</h4>
+              <small class="text-muted">Today</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <h4 class="text-info mb-1">{{ week_detections }}</h4>
+            <small class="text-muted">This Week</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Risk Distribution Chart -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-6">
+    <div class="card bg-dark border-secondary">
+      <div class="card-header border-secondary">
+        <h2 class="h6 mb-0 text-gold text-uppercase small">Risk Level Distribution</h2>
+      </div>
+      <div class="card-body">
+        <div class="row text-center">
+          <div class="col-4">
+            <div class="text-center">
+              <div class="mb-2">
+                <i class="fas fa-shield-alt fa-3x text-success"></i>
+              </div>
+              <h4 class="text-success mb-1">{{ low_risk_count }}</h4>
+              <small class="text-muted">Low Risk (0-29)</small>
+              <div class="progress mt-2" style="height: 6px;">
+                <div class="progress-bar bg-success" style="width: {{ low_risk_percentage }}%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="text-center">
+              <div class="mb-2">
+                <i class="fas fa-exclamation-triangle fa-3x text-warning"></i>
+              </div>
+              <h4 class="text-warning mb-1">{{ medium_risk_count }}</h4>
+              <small class="text-muted">Medium Risk (30-69)</small>
+              <div class="progress mt-2" style="height: 6px;">
+                <div class="progress-bar bg-warning" style="width: {{ medium_risk_percentage }}%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="text-center">
+              <div class="mb-2">
+                <i class="fas fa-radiation fa-3x text-danger"></i>
+              </div>
+              <h4 class="text-danger mb-1">{{ high_risk_count }}</h4>
+              <small class="text-muted">High Risk (70-100)</small>
+              <div class="progress mt-2" style="height: 6px;">
+                <div class="progress-bar bg-danger" style="width: {{ high_risk_percentage }}%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-12 col-lg-6">
+    <div class="card bg-dark border-secondary">
+      <div class="card-header border-secondary">
+        <h2 class="h6 mb-0 text-gold text-uppercase small">Recent Detection Trends</h2>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted">Last 7 Days Average</span>
+            <span class="text-light fw-bold">{{ weekly_average }} detections/day</span>
+          </div>
+        </div>
+        
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted">Peak Detection Time</span>
+            <span class="text-light fw-bold">{{ peak_time }}</span>
+          </div>
+        </div>
+        
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted">Most Common Risk Factor</span>
+            <span class="text-light fw-bold">{{ common_risk_factor }}</span>
+          </div>
+        </div>
+        
+        <div class="alert alert-info mt-3">
+          <small class="mb-0">
+            <i class="fas fa-info-circle me-2"></i>
+            System has analyzed <strong>{{ total_analyzed }}</strong> reports with <strong>{{ total_detections }}</strong> security detections in the last 30 days.
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card bg-dark border-secondary">
+  <div class="card-header border-secondary">
+    <h2 class="h6 mb-0 text-gold text-uppercase small">Quick Actions</h2>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-3">
+        <a href="{% url 'phishing-alerts' %}" class="btn btn-danger w-100">
+          <i class="fas fa-exclamation-triangle me-2"></i>Review All Alerts
+        </a>
+      </div>
+      <div class="col-md-3">
+        <a href="{% url 'admin-report-list' %}?status=flagged" class="btn btn-warning w-100">
+          <i class="fas fa-flag me-2"></i>View Flagged Reports
+        </a>
+      </div>
+      <div class="col-md-3">
+        <a href="{% url 'security-dashboard' %}" class="btn btn-info w-100">
+          <i class="fas fa-shield-alt me-2"></i>Security Center
+        </a>
+      </div>
+      <div class="col-md-3">
+        <button class="btn btn-outline-light w-100" onclick="location.reload()">
+          <i class="fas fa-sync-alt me-2"></i>Refresh Dashboard
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

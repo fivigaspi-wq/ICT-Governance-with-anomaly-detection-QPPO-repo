@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if mode == 'create' %}Block New IP{% else %}Edit Blocked IP{% endif %} • PNP Assets
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">
+    {% if mode == 'create' %}Block New IP Address{% else %}Edit Blocked IP{% endif %}
+  </h1>
+  <div>
+    <a href="{% url 'security-dashboard' %}" class="btn btn-outline-light me-2">
+      Back to Security
+    </a>
+    <a href="{% url 'blocked-ip-list' %}" class="btn btn-outline-light">
+      View All Blocked IPs
+    </a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-8">
+    <div class="card bg-dark border-secondary">
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          
+          <div class="mb-3">
+            <label for="{{ form.ip_address.id_for_label }}" class="form-label text-light">
+              IP Address <span class="text-danger">*</span>
+            </label>
+            {{ form.ip_address }}
+            {% if form.ip_address.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.ip_address.errors }}
+              </div>
+            {% endif %}
+            <div class="form-text text-muted">
+              Enter a valid IPv4 (e.g., 192.168.1.100) or IPv6 (e.g., 2001:db8::1) address.
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.reason.id_for_label }}" class="form-label text-light">
+              Reason for Blocking
+            </label>
+            {{ form.reason }}
+            {% if form.reason.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.reason.errors }}
+              </div>
+            {% endif %}
+            <div class="form-text text-muted">
+              Optional: Explain why this IP is being blocked (e.g., "Malicious activity", "Spam source").
+            </div>
+          </div>
+
+          {% if mode == 'edit' %}
+            <div class="mb-3">
+              <div class="form-check">
+                {{ form.is_active }}
+                <label class="form-check-label text-light" for="{{ form.is_active.id_for_label }}">
+                  Block is currently active
+                </label>
+              </div>
+              <div class="form-text text-muted">
+                Uncheck this to temporarily disable the block without removing it.
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-gold">
+              {% if mode == 'create' %}Block IP{% else %}Update Block{% endif %}
+            </button>
+            <a href="{% url 'blocked-ip-list' %}" class="btn btn-outline-light">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <!-- Information Card -->
+    <div class="card bg-dark border-secondary mb-4">
+      <div class="card-header bg-secondary bg-opacity-25">
+        <h5 class="mb-0 text-light">Information</h5>
+      </div>
+      <div class="card-body">
+        <h6 class="text-gold">How IP Blocking Works</h6>
+        <p class="text-muted small">
+          When you block an IP address, all requests from that IP will receive a 403 Forbidden response and will be logged for monitoring.
+        </p>
+        
+        <h6 class="text-gold mt-3">Admin Exemption</h6>
+        <p class="text-muted small">
+          Admin users are exempt from IP blocking to ensure they can always access the system, even from blocked IPs.
+        </p>
+        
+        <h6 class="text-gold mt-3">Logging</h6>
+        <p class="text-muted small">
+          All blocked attempts are logged with details like the requested path, user agent, and timestamp for security monitoring.
+        </p>
+      </div>
+    </div>
+
+    {% if mode == 'edit' %}
+    <div class="card bg-dark border-secondary">
+      <div class="card-header bg-secondary bg-opacity-25">
+        <h5 class="mb-0 text-light">Block Details</h5>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-2">
+          <strong>IP Address:</strong> {{ blocked_ip.ip_address }}
+        </p>
+        <p class="text-muted small mb-2">
+          <strong>Created:</strong> {{ blocked_ip.created_at|date:"Y-m-d H:i:s" }}
+        </p>
+        <p class="text-muted small mb-2">
+          <strong>Created By:</strong> {{ blocked_ip.created_by.username|default:"System" }}
+        </p>
+        <p class="text-muted small mb-0">
+          <strong>Status:</strong> 
+          {% if blocked_ip.is_active %}
+            <span class="badge bg-danger">Active</span>
+          {% else %}
+            <span class="badge bg-secondary">Inactive</span>
+          {% endif %}
+        </p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Security Warning -->
+<div class="alert alert-warning mt-4" role="alert">
+  <div class="d-flex align-items-center">
+    <i class="fas fa-exclamation-triangle me-2"></i>
+    <div>
+      <strong>Security Notice:</strong> Only block IP addresses that you trust are malicious or unwanted. 
+      Accidentally blocking legitimate users may prevent them from accessing the system.
+    </div>
+  </div>
+</div>
+{% endblock %}
